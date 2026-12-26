@@ -1,0 +1,37 @@
+# ---- 构建产物 ----
+/build/
+/lib/
+cmake-build-*/
+compile_commands.json
+
+# ---- IDE / 编辑器 ----
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- 模型 / 权重（大文件，不入库）----
+*.bin
+*.pth
+*.pt
+*.safetensors
+*.gguf
+tokenizer.model
+
+# ---- Nsight / 性能分析产物 ----
+/rmsnorm_block/
+*.ncu-rep
+*.ncu-proj
+
+# ---- 临时文件 ----
+/tmp/
+*.o
+*.obj
+*.log
+
+# ---- 系统 / 本地 ----
+.DS_Store
+
+# 说明：third_party/ 目录用于离线部署（预编译第三方库），
+# 默认不 ignore。若库体积较大，建议改用 git-lfs 跟踪，或
+# 在目标机器上运行 scripts/collect_deps.sh 重新生成。

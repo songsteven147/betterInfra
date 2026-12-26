@@ -2,16 +2,16 @@ cmake_minimum_required(VERSION 3.16)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Set the CUDA compiler path or name
-set(CMAKE_CUDA_COMPILER "/usr/local/cuda/bin/nvcc")
+# CUDA 编译器由 project(... CUDA) 自动发现（PATH 中的 nvcc）。
+# 如需手动指定：cmake -DCMAKE_CUDA_COMPILER=/path/to/nvcc ..
 
-project(llama_infer CXX CUDA)
+project(betterInfra CXX CUDA)
 include(cmake/cuda.cmake)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-set(CMAKE_CUDA_STANDARD 14)
+set(CMAKE_CUDA_STANDARD 17)
 
 option(LLAMA3_SUPPORT OFF)
 if (LLAMA3_SUPPORT)
@@ -84,9 +84,22 @@ if(USE_CPM)
 endif()
 
 # ---------------------------------
-find_package(GTest REQUIRED)
-find_package(glog REQUIRED)
-find_package(Armadillo REQUIRED)
+# 依赖解析：
+#   - 若存在 third_party/（离线预编译库），优先使用，无需联网/装依赖；
+#   - 否则回退到系统 find_package，或配合 -DUSE_CPM=ON 自动下载。
+option(USE_THIRD_PARTY "Use prebuilt dependencies in third_party/" OFF)
+if(EXISTS "${PROJECT_SOURCE_DIR}/third_party/lib")
+  set(USE_THIRD_PARTY ON CACHE BOOL "Detected third_party/" FORCE)
+endif()
+
+if(USE_THIRD_PARTY)
+  message(STATUS "Using prebuilt dependencies from third_party/")
+  include(cmake/third_party.cmake)
+else()
+  find_package(GTest REQUIRED)
+  find_package(glog REQUIRED)
+  find_package(Armadillo REQUIRED)
+endif()
 
 aux_source_directory(kuiper/source/tensor/ DIR_TENSOR)
 aux_source_directory(kuiper/source/base/ DIR_BASE)

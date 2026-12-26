@@ -1,4 +1,4 @@
-# KuiperLLama 动手自制大模型推理框架，支持LLama2/3和Qwen2.5
+# betterInfra 动手自制大模型推理框架，支持LLama2/3和Qwen2.5
 > News：新课发布，《动手自制大模型推理框架》，全手写cuda算子，课程框架支持LLama2和3.x以及Qwen2.5模型
 
 Hi，各位朋友们好！我是 KuiperInfer 的作者。KuiperInfer 作为一门开源课程，迄今已经在 GitHub 上已斩获 2.5k star。
@@ -58,15 +58,37 @@ python export.py llama2_7b.bin --meta-llama path/to/llama/model/7B
 
 
 ## 编译方法
+
+CUDA 编译器会自动从 PATH 中发现（无需手动改路径）；如需指定，传 `-DCMAKE_CUDA_COMPILER=/path/to/nvcc`。
+第三方依赖支持三种方式：
+
+### 方式一：离线部署（推荐，clone 后零依赖安装）
+在一台能联网、依赖已装好的机器上先收集依赖：
 ```shell
-  mkdir build 
-  cd build
-  # 需要安装上述的第三方依赖
-  cmake ..
-  # 或者开启 USE_CPM 选项，自动下载第三方依赖
-  cmake -DUSE_CPM=ON ..
-  make -j16
+./scripts/collect_deps.sh   # 把预编译库 + 头文件收集到 third_party/
 ```
+把整个 `third_party/` 目录随仓库一起拷贝/提交到目标机器，然后直接编译（CMake 会自动检测到 third_party 并走离线依赖）：
+```shell
+mkdir build && cd build
+cmake ..          # 自动使用 third_party/，无需联网
+make -j16
+```
+
+### 方式二：系统已安装依赖
+```shell
+mkdir build && cd build
+cmake ..
+make -j16
+```
+
+### 方式三：联网自动下载（USE_CPM）
+```shell
+mkdir build && cd build
+cmake -DUSE_CPM=ON ..
+make -j16
+```
+
+> 注意：CUDA Toolkit 与显卡驱动是硬依赖，三种方式都需目标机器预装。
 
 ## 生成文本的方法
 ```shell

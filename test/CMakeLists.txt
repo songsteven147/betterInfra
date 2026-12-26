@@ -1,6 +1,8 @@
 include(../cmake/cuda.cmake)
-find_package(GTest REQUIRED)
-find_package(glog REQUIRED)
+if(NOT USE_THIRD_PARTY)
+  find_package(GTest REQUIRED)
+  find_package(glog REQUIRED)
+endif()
 
 set(link_ext_lib glog::glog GTest::gtest)
 aux_source_directory(../test DIR_TEST)
