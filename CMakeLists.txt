@@ -96,9 +96,21 @@ if(USE_THIRD_PARTY)
   message(STATUS "Using prebuilt dependencies from third_party/")
   include(cmake/third_party.cmake)
 else()
-  find_package(GTest REQUIRED)
   find_package(glog REQUIRED)
   find_package(Armadillo REQUIRED)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
+  )
+  if(CMAKE_CUDA_COMPILER_ID STREQUAL "NVIDIA")
+    add_compile_options(
+      $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall>
+      $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wextra>
+    )
+  endif()
 endif()
 
 aux_source_directory(kuiper/source/tensor/ DIR_TENSOR)
@@ -112,18 +124,18 @@ aux_source_directory(kuiper/source/sampler DIR_SAMPLE)
 
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 
-add_library(llama SHARED ${DIR_TENSOR} ${DIR_BASE} ${DIR_OP} ${DIR_KERNEL} ${DIR_MODEL} ${DIR_KERNEL_CPU} ${DIR_KERNEL_CUDA} ${DIR_KERNEL} ${DIR_SAMPLE})
-target_link_libraries(llama sentencepiece glog::glog gtest gtest_main pthread cudart armadillo)
+add_library(llama SHARED ${DIR_TENSOR} ${DIR_BASE} ${DIR_OP} ${DIR_MODEL} ${DIR_KERNEL_CPU} ${DIR_KERNEL_CUDA} ${DIR_KERNEL} ${DIR_SAMPLE})
+target_link_libraries(llama sentencepiece glog::glog pthread cudart armadillo)
 target_link_directories(llama PUBLIC ${CMAKE_CUDA_COMPILER_LIBRARY_ROOT}/lib64)
 
-target_include_directories(llama PUBLIC ${glog_INCLUDE_DIR})
+target_include_directories(llama SYSTEM PUBLIC ${glog_INCLUDE_DIR})
 target_include_directories(llama PUBLIC ${PROJECT_SOURCE_DIR}/kuiper/include)
-target_include_directories(llama PUBLIC ${Armadillo_INCLUDE_DIR})
-target_include_directories(llama PUBLIC ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
+target_include_directories(llama SYSTEM PUBLIC ${Armadillo_INCLUDE_DIR})
+target_include_directories(llama SYSTEM PUBLIC ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
 
 if(USE_CPM)
   # Add sentencepiece include directory
-  target_include_directories(llama PUBLIC ${sentencepiece_SOURCE_DIR}/src)
+  target_include_directories(llama SYSTEM PUBLIC ${sentencepiece_SOURCE_DIR}/src)
 endif()
 
 set_target_properties(llama PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
