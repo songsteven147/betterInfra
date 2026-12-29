@@ -44,6 +44,7 @@ copy_hdr() {
     echo "[skip] $desc（源不存在，请先安装）" >&2
     return 0
   fi
+  rm -rf "$INC/$dst"
   cp -a "$src" "$INC/$dst"
   echo "[ok]   $desc"
 }
@@ -65,6 +66,8 @@ copy_hdr "glog"           /usr/local/include/glog glog
 copy_hdr "gtest"          /usr/local/include/gtest gtest
 copy_hdr "armadillo"      /usr/include/armadillo armadillo
 copy_hdr "armadillo_bits" /usr/include/armadillo_bits armadillo_bits
+# sentencepiece_processor.h 等公开头文件依赖同版本 absl 头文件
+copy_hdr "absl"           /usr/local/include/absl absl
 
 # sentencepiece 头文件散落在 include 根目录
 if ls /usr/local/include/sentencepiece*.h >/dev/null 2>&1; then
