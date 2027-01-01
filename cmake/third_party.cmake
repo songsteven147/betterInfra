@@ -22,7 +22,7 @@ set(Armadillo_INCLUDE_DIR "${THIRD_PARTY_INCLUDE_DIR}")
 # glog (0.7+ 要求定义 GLOG_USE_GLOG_EXPORT 宏以正确引入 glog/export.h)
 add_library(glog::glog SHARED IMPORTED)
 set_target_properties(glog::glog PROPERTIES
-  IMPORTED_LOCATION "${THIRD_PARTY_LIB_DIR}/libglog.so"
+  IMPORTED_LOCATION "${THIRD_PARTY_LIB_DIR}/libglog.so.3"
   INTERFACE_INCLUDE_DIRECTORIES "${THIRD_PARTY_INCLUDE_DIR}"
   INTERFACE_COMPILE_DEFINITIONS "GLOG_USE_GLOG_EXPORT")
 
@@ -49,16 +49,23 @@ set_target_properties(gtest_main PROPERTIES
 # sentencepiece
 add_library(sentencepiece SHARED IMPORTED)
 set_target_properties(sentencepiece PROPERTIES
-  IMPORTED_LOCATION "${THIRD_PARTY_LIB_DIR}/libsentencepiece.so"
+  IMPORTED_LOCATION "${THIRD_PARTY_LIB_DIR}/libsentencepiece.so.0"
   INTERFACE_INCLUDE_DIRECTORIES "${THIRD_PARTY_INCLUDE_DIR}")
 
 # armadillo（header-only，其 .so 用于串联 BLAS/LAPACK 后端）
 add_library(armadillo SHARED IMPORTED)
 set_target_properties(armadillo PROPERTIES
-  IMPORTED_LOCATION "${THIRD_PARTY_LIB_DIR}/libarmadillo.so"
+  IMPORTED_LOCATION "${THIRD_PARTY_LIB_DIR}/libarmadillo.so.15"
   INTERFACE_INCLUDE_DIRECTORIES "${THIRD_PARTY_INCLUDE_DIR}")
 
 # 运行时 rpath：让可执行文件自动到 third_party/lib 加载 .so，
 # 免去设置 LD_LIBRARY_PATH。
 set(CMAKE_BUILD_RPATH "${THIRD_PARTY_LIB_DIR}")
 set(CMAKE_INSTALL_RPATH "$ORIGIN/../third_party/lib")
+
+# Linux 默认写入 DT_RUNPATH（不向间接依赖传递），导致 libarmadillo.so 找不到同目录的
+# libopenblas.so.0 / libarpack.so.2 / libsuperlu.so.5；改写为可传递的 DT_RPATH。
+if(UNIX AND NOT APPLE)
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--disable-new-dtags")
+  set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--disable-new-dtags")
+endif()

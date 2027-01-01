@@ -9,12 +9,12 @@ INC="$ROOT/third_party/include"
 LIB="$ROOT/third_party/lib"
 mkdir -p "$INC" "$LIB"
 
-# 拷贝库文件：解析软链后把真实内容拷进 third_party/lib，
-# 别名（如 libfoo.so -> libfoo.so.1）在 third_party/lib 内重建为相对软链，
-# 避免带入指向 /etc/alternatives 等外部路径的绝对软链。源不存在则跳过并提示。
+# 拷贝库文件：共享库直接以 ELF DT_SONAME 作为普通文件名拷入 third_party/lib，
+# 不创建任何软链接，避免在 core.symlinks=false 的 Git / Windows / zip 环境下软链失效。
+# 静态库 (.a) 保持原文件名拷贝；源不存在则跳过并提示。
 copy_lib() {
   local desc="$1"; shift
-  local found=0 f p base real realbase
+  local found=0 f p base real realbase soname
   for p in "$@"; do
     for f in $p; do
       [[ -e "$f" || -L "$f" ]] || continue
@@ -22,11 +22,12 @@ copy_lib() {
       [[ -f "$real" ]] || continue
       base="$(basename "$f")"
       realbase="$(basename "$real")"
-      if [[ "$base" != "$realbase" ]]; then
-        [[ -e "$LIB/$realbase" ]] || cp -L "$real" "$LIB/$realbase"
-        ln -sfn "$realbase" "$LIB/$base"
+      if [[ "$realbase" == *.a ]]; then
+        [[ -e "$LIB/$base" ]] || cp -L "$real" "$LIB/$base"
       else
-        cp -L "$real" "$LIB/$base"
+        soname="$(readelf -d "$real" 2>/dev/null | sed -n 's/.*Library soname: \[\(.*\)\].*/\1/p' | head -n 1)"
+        [[ -n "$soname" ]] || soname="$realbase"
+        [[ -e "$LIB/$soname" ]] || cp -L "$real" "$LIB/$soname"
       fi
       found=1
     done
@@ -60,6 +61,9 @@ copy_lib "lapack"        /usr/lib/x86_64-linux-gnu/liblapack.so*
 copy_lib "arpack"        /usr/lib/x86_64-linux-gnu/libarpack.so*
 copy_lib "superlu"       /usr/lib/x86_64-linux-gnu/libsuperlu.so*
 copy_lib "blas"          /usr/lib/x86_64-linux-gnu/libblas.so*
+# openblas / lapack / arpack 的底层 Fortran 运行时传递依赖
+copy_lib "gfortran"      /usr/lib/x86_64-linux-gnu/libgfortran.so*
+copy_lib "quadmath"      /usr/lib/x86_64-linux-gnu/libquadmath.so*
 
 echo "==> 收集头文件到 $INC"
 copy_hdr "glog"           /usr/local/include/glog glog
