@@ -38,6 +38,10 @@ size_t Buffer::byte_size() const {
 
 bool Buffer::allocate() {
   if (allocator_ && byte_size_ != 0) {
+    if (!use_external_ && ptr_) {
+      allocator_->release(ptr_);
+      ptr_ = nullptr;
+    }
     use_external_ = false;
     ptr_ = allocator_->allocate(byte_size_);
     if (!ptr_) {
@@ -83,7 +87,7 @@ void Buffer::copy_from(const Buffer& buffer) const {
 
 void Buffer::copy_from(const Buffer* buffer) const {
   CHECK(allocator_ != nullptr);
-  CHECK(buffer != nullptr || buffer->ptr_ != nullptr);
+  CHECK(buffer != nullptr && buffer->ptr_ != nullptr);
 
   size_t dest_size = byte_size_;
   size_t src_size = buffer->byte_size_;
