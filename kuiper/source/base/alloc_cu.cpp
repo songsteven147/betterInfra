@@ -4,6 +4,32 @@ namespace base {
 
 CUDADeviceAllocator::CUDADeviceAllocator() : DeviceAllocator(DeviceType::kDeviceCUDA) {}
 
+CUDADeviceAllocator::~CUDADeviceAllocator() {
+  auto free_map = [](std::map<int, std::vector<CudaMemoryBuffer>>& buffers_map) {
+    for (auto& [device_id, buffers] : buffers_map) {
+      if (buffers.empty()) {
+        continue;
+      }
+      if (cudaSetDevice(device_id) != cudaSuccess) {
+        continue;
+      }
+      for (auto& buf : buffers) {
+        if (buf.data) {
+          cudaError_t state = cudaFree(buf.data);
+          if (state == cudaErrorCudartUnloading) {
+            return;
+          }
+          buf.data = nullptr;
+        }
+      }
+    }
+    buffers_map.clear();
+  };
+  free_map(cuda_buffers_map_);
+  free_map(big_buffers_map_);
+  no_busy_cnt_.clear();
+}
+
 void* CUDADeviceAllocator::allocate(size_t byte_size) const {
   int id = -1;
   cudaError_t state = cudaGetDevice(&id);
@@ -66,7 +92,7 @@ void CUDADeviceAllocator::release(void* ptr) const {
   if (!ptr) {
     return;
   }
-  if (cuda_buffers_map_.empty()) {
+  if (cuda_buffers_map_.empty() && big_buffers_map_.empty()) {
     return;
   }
   cudaError_t state = cudaSuccess;
@@ -99,7 +125,9 @@ void CUDADeviceAllocator::release(void* ptr) const {
         return;
       }
     }
-    auto& big_buffers = big_buffers_map_[it.first];
+  }
+  for (auto& it : big_buffers_map_) {
+    auto& big_buffers = it.second;
     for (int i = 0; i < big_buffers.size(); i++) {
       if (big_buffers[i].data == ptr) {
         big_buffers[i].busy = false;
