@@ -1,3 +1,4 @@
+#include <cfloat>
 #include "../kernels_interface.h"
 #include "argmax_kernel.cuh"
 #include "tensor/tensor.h"
@@ -50,14 +51,10 @@ __global__ void argmax_kernel_fp32(const float* input_ptr, size_t size, size_t* 
   __shared__ size_t shared_max_ptr[32];
   __shared__ float shared_max_value[32];
   uint32_t tid = threadIdx.x;
-  if (tid >= size) {
-    return;
-  }
-
-  size_t max_index = threadIdx.x;
-  float max_value = input_ptr[max_index];
+  size_t max_index = SIZE_MAX;
+  float max_value = -FLT_MAX;
   for (size_t i = tid; i < size; i += blockDim.x) {
-    if (input_ptr[i] > max_value) {
+    if (max_index == SIZE_MAX || input_ptr[i] > max_value) {
       max_index = i;
       max_value = input_ptr[i];
     }
@@ -75,14 +72,19 @@ size_t argmax_kernel_cu(const float* input_ptr, size_t size, void* stream) {
       base::CUDADeviceAllocatorFactory::get_instance();
   size_t* index = static_cast<size_t*>(alloc_cu->allocate(sizeof(size_t)));
   size_t output_index = 0;
-  if (!stream) {
+  if (!stream) 
+  {
     argmax_kernel_fp32<<<1, 512>>>(input_ptr, size, index);
     cudaMemcpy(&output_index, index, sizeof(size_t), cudaMemcpyDeviceToHost);
-  } else {
+  } 
+  else 
+  {
     cudaStream_t stream_ = static_cast<cudaStream_t>(stream);
     argmax_kernel_fp32<<<1, 512, 0, stream_>>>(input_ptr, size, index);
     cudaMemcpyAsync(&output_index, index, sizeof(size_t), cudaMemcpyDeviceToHost, stream_);
+    cudaStreamSynchronize(stream_);
   }
+  alloc_cu->release(index);
   return output_index;
 }
 }  // namespace kernel
