@@ -51,25 +51,32 @@ base::Status Model::read_model_file() {
 
   FILE* file = fopen(model_path_.data(), "rb");
   if (!file) {
+    close(fd);
     return error::PathNotValid("Failed to open the file. The path may be invalid.");
   }
 
   auto config = ModelConfig{};
   if (fread(&config, sizeof(ModelConfig), 1, file) != 1) {
+    fclose(file);
+    close(fd);
     return error::ModelParseError(
         "Failed to retrieve the configuration information from the model "
         "file.");
   }
   if (is_quant_model_) {
     if (fread(&group_size_, sizeof(int32_t), 1, file) != 1) {
+      fclose(file);
+      close(fd);
       return error::ModelParseError(
           "Failed to retrieve the group size information from the model "
           "file.");
     }
   }
+  fclose(file);
 
   auto gen_status = generate_model_infos(config);
   if (!gen_status) {
+    close(fd);
     return gen_status;
   }
 

@@ -9,9 +9,10 @@
 #include "base/buffer.h"
 TEST(test_buffer, use_external1) {
   using namespace base;
-  auto alloc = base::CUDADeviceAllocatorFactory::get_instance();
   float* ptr = new float[32];
+  //auto alloc = base::CUDADeviceAllocatorFactory::get_instance();
+  //外部内存，不由 alloc (DeviceAllocator)管理
   Buffer buffer(32, nullptr, ptr, true);
   CHECK_EQ(buffer.is_external(), true);
-  cudaFree(buffer.ptr());
+  delete[] ptr;
 }
