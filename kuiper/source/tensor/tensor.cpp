@@ -14,24 +14,6 @@ static size_t reduce_dimension(T begin, T end, Tp init) {
   return size;
 }
 
-static size_t data_type_size(base::DataType data_type) {
-  switch (data_type) {
-    case base::DataType::kDataTypeFp32: {
-      return 4;
-    }
-    case base::DataType::kDataTypeInt8: {
-      return 1;
-    }
-    case base::DataType::kDataTypeInt32: {
-      return 4;
-    }
-    default: {
-      LOG(FATAL) << "Unknown data type size for " << int(data_type);
-      return 0;
-    }
-  }
-}
-
 Tensor::Tensor(base::DataType data_type, int32_t dim0, bool need_alloc,
                std::shared_ptr<base::DeviceAllocator> alloc, void* ptr)
     : data_type_(data_type) {
@@ -228,7 +210,7 @@ void Tensor::reshape(const std::vector<int32_t>& dims) {
   if (size > size_) {
     auto new_buffer = std::make_shared<base::Buffer>(size * base::DataTypeSize(this->data_type_),
                                                      buffer_->allocator());
-    CHECK(new_buffer->allocate());
+    CHECK(new_buffer->ptr() != nullptr);
     new_buffer->copy_from(buffer_.get());
     this->buffer_ = new_buffer;
   }
@@ -270,7 +252,7 @@ void Tensor::init_buffer(std::shared_ptr<base::DeviceAllocator> alloc, base::Dat
                          bool need_alloc, void* ptr) {
   if (!alloc && !need_alloc) {
     std::shared_ptr<base::Buffer> buffer =
-        std::make_shared<base::Buffer>(data_type_size(data_type) * size_, nullptr, ptr, true);
+        std::make_shared<base::Buffer>(base::DataTypeSize(data_type) * size_, nullptr, ptr, true);
     this->buffer_ = buffer;
   } else {
     allocate(alloc, true);
